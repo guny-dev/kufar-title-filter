@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Фильтр Kufar</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Фильтр Kufar</h1>
+    <label class="toggle">
+      <input id="enabled" type="checkbox">
+      <span>Фильтровать выдачу</span>
+    </label>
+    <p>Остаются объявления, в заголовке которых найдены <b>все значимые слова</b> поискового запроса.</p>
+    <p class="note">Слова в описании и скрытые теги не учитываются. Фильтрация выполняется локально в браузере.</p>
+    <div id="status" role="status"></div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

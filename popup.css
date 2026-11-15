@@ -1,0 +1,16 @@
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 290px;
+  padding: 16px;
+  color: #202124;
+  background: #fff;
+  font: 14px/1.45 Arial, sans-serif;
+}
+h1 { margin: 0 0 14px; font-size: 18px; }
+.toggle { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.toggle input { width: 17px; height: 17px; }
+p { margin: 12px 0 0; }
+.note { color: #5f6368; font-size: 12px; }
+#status { margin-top: 12px; color: #137333; font-size: 12px; }

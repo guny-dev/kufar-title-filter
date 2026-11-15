@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Kufar — фильтр по заголовку",
+  "version": "1.0.0",
+  "description": "Скрывает объявления Kufar, в заголовках которых нет всех значимых слов поискового запроса.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.kufar.by/*"
+  ],
+  "action": {
+    "default_title": "Фильтр Kufar",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.kufar.by/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
