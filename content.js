@@ -92,7 +92,7 @@
   }
 
   function restoreAll() {
-    document.querySelectorAll(\`[\${HIDDEN_ATTR}]\`).forEach(el => {
+    document.querySelectorAll(`[${HIDDEN_ATTR}]`).forEach(el => {
       el.style.removeProperty("display");
       el.removeAttribute(HIDDEN_ATTR);
     });
@@ -176,9 +176,9 @@
     } else if (!hasQuery) {
       status.textContent = "Фильтр Kufar: поисковый запрос не найден";
     } else if (showingAll) {
-      status.textContent = \`Фильтр Kufar: показаны все объявления (\${hiddenCount} отфильтровано) · нажмите, чтобы скрыть\`;
+      status.textContent = `Фильтр Kufar: показаны все объявления (${hiddenCount} отфильтровано) · нажмите, чтобы скрыть`;
     } else {
-      status.textContent = \`Фильтр Kufar: скрыто \${hiddenCount} из \${cardCount} · нажмите, чтобы показать\`;
+      status.textContent = `Фильтр Kufar: скрыто ${hiddenCount} из ${cardCount} · нажмите, чтобы показать`;
     }
 
     status.disabled = !enabled || !hasQuery || hiddenCount === 0;
@@ -201,9 +201,9 @@
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement("style");
       style.id = STYLE_ID;
-      style.textContent = \`
-        [\${HIDDEN_ATTR}] { display: none !important; }
-        #\${STATUS_ID} {
+      style.textContent = `
+        [${HIDDEN_ATTR}] { display: none !important; }
+        #${STATUS_ID} {
           position: fixed;
           z-index: 2147483647;
           left: 50%;
@@ -220,8 +220,8 @@
           cursor: pointer;
           white-space: normal;
         }
-        #\${STATUS_ID}:disabled { cursor: default; opacity: .82; }
-      \`;
+        #${STATUS_ID}:disabled { cursor: default; opacity: .82; }
+      `;
       document.head.appendChild(style);
     }
 
