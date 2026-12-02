@@ -1,43 +1,29 @@
-
 (() => {
   "use strict";
 
   const HIDDEN_ATTR = "data-kufar-title-filter-hidden";
   const STYLE_ID = "kufar-title-filter-style";
-  const STOP_WORDS = new Set([
-    "и", "в", "во", "на", "с", "со", "для", "по", "из", "от", "до",
-    "под", "над", "при", "без", "или", "а", "но", "не", "это", "как",
-    "купить", "продам", "продажа", "цена", "недорого", "бу", "б/у"
-  ]);
+  const STATUS_ID = "kufar-title-filter-status";
 
   let enabled = true;
   let observer;
   let scheduled = false;
   let lastQuery = "";
+  let showingAll = false;
+  let statusNode = null;
 
   function normalize(s) {
     return (s || "")
       .toLocaleLowerCase("ru")
       .replace(/ё/g, "е")
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/[^\\p{L}\\p{N}]+/gu, " ")
       .trim();
   }
 
+  // Все слова запроса участвуют в фильтрации. Сравнение — только точное.
   function tokens(s) {
-    return normalize(s).split(/\s+/u)
-      .filter(w => w.length >= 2 && !STOP_WORDS.has(w));
-  }
-
-  // Словоформы: "телефон" совпадёт с "телефоны", "стол" — со "столы".
-  // Сравниваем основы только для достаточно длинных слов, чтобы не ловить
-  // много случайных совпадений.
-  function wordMatches(queryWord, titleWord) {
-    if (queryWord === titleWord) return true;
-    if (queryWord.length >= 4 && titleWord.length >= 4) {
-      const n = Math.min(queryWord.length, titleWord.length);
-      return queryWord.slice(0, n - 1) === titleWord.slice(0, n - 1);
-    }
-    return false;
+    const normalized = normalize(s);
+    return normalized ? normalized.split(/\\s+/u) : [];
   }
 
   function getQuery() {
@@ -64,7 +50,7 @@
   function itemId(href) {
     try {
       const u = new URL(href, location.href);
-      const m = u.pathname.match(/\/item\/(\d+)/i);
+      const m = u.pathname.match(/\\/item\\/(\\d+)/i);
       return m ? m[1] : null;
     } catch (_) { return null; }
   }
@@ -101,9 +87,9 @@
   }
 
   function matchesAll(queryWords, title) {
-    const titleWords = tokens(title);
-    if (!queryWords.length || !titleWords.length) return false;
-    return queryWords.every(q => titleWords.some(t => wordMatches(q, t)));
+    const titleWords = new Set(tokens(title));
+    if (!queryWords.length || !titleWords.size) return false;
+    return queryWords.every(word => titleWords.has(word));
   }
 
   function restoreAll() {
@@ -114,21 +100,49 @@
     document.documentElement.classList.remove("kufar-filter-active");
   }
 
+  function ensureStatus() {
+    if (!statusNode) {
+      statusNode = document.createElement("button");
+      statusNode.id = STATUS_ID;
+      statusNode.type = "button";
+      statusNode.setAttribute("aria-live", "polite");
+      statusNode.setAttribute("aria-pressed", "false");
+      statusNode.addEventListener("click", () => {
+        if (statusNode.disabled) return;
+        showingAll = !showingAll;
+        apply();
+      });
+      document.documentElement.appendChild(statusNode);
+    }
+    return statusNode;
+  }
+
   function apply() {
     scheduled = false;
-    if (!enabled) { restoreAll(); return; }
+    if (!enabled) {
+      restoreAll();
+      updateStatus(0, 0, false);
+      return;
+    }
 
     const query = getQuery();
-    const queryWords = tokens(query);
-    if (!queryWords.length) { restoreAll(); return; }
+    if (query !== lastQuery) showingAll = false;
     lastQuery = query;
+
+    const queryWords = tokens(query);
+    if (!queryWords.length) {
+      restoreAll();
+      updateStatus(0, 0, false);
+      return;
+    }
 
     // Снимаем старые скрытия перед повторной проверкой (например, после AJAX).
     restoreAll();
 
     const links = [...document.querySelectorAll('a[href*="/item/"]')];
     const seen = new Set();
-    let hidden = 0;
+    let hiddenCount = 0;
+    let cardCount = 0;
 
     for (const link of links) {
       const id = itemId(link.href);
@@ -140,17 +154,43 @@
 
       const title = getTitle(card, id);
       if (!title) continue;
+      cardCount++;
 
       if (!matchesAll(queryWords, title)) {
-        card.setAttribute(HIDDEN_ATTR, "1");
-        card.style.setProperty("display", "none", "important");
-        hidden++;
+        hiddenCount++;
+        if (!showingAll) {
+          card.setAttribute(HIDDEN_ATTR, "1");
+          card.style.setProperty("display", "none", "important");
+        }
       }
     }
 
     document.documentElement.classList.toggle("kufar-filter-active", true);
     document.documentElement.dataset.kufarFilterQuery = lastQuery;
-    document.documentElement.dataset.kufarFilterHidden = String(hidden);
+    document.documentElement.dataset.kufarFilterHidden = String(hiddenCount);
+    updateStatus(hiddenCount, cardCount, true);
+  }
+
+  function updateStatus(hiddenCount, cardCount, hasQuery) {
+    const status = ensureStatus();
+    if (!enabled) {
+      status.textContent = "Фильтр Kufar выключен";
+    } else if (!hasQuery) {
+      status.textContent = "Фильтр Kufar: поисковый запрос не найден";
+    } else if (showingAll) {
+      status.textContent = `Фильтр Kufar: показаны все объявления (${hiddenCount} отфильтровано) · нажмите, чтобы скрыть`;
+    } else {
+      status.textContent = `Фильтр Kufar: скрыто ${hiddenCount} из ${cardCount} · нажмите, чтобы показать`;
+    }
+
+    status.disabled = !enabled || !hasQuery || hiddenCount === 0;
+    status.setAttribute("aria-pressed", String(showingAll));
+    status.title = status.disabled
+      ? "Фильтр объявлений Kufar"
+      : showingAll
+        ? "Нажмите, чтобы снова скрыть неподходящие объявления"
+        : "Нажмите, чтобы временно показать все объявления";
+    status.style.display = cardCount || !hasQuery || !enabled ? "block" : "none";
   }
 
   function schedule() {
@@ -163,7 +203,27 @@
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement("style");
       style.id = STYLE_ID;
-      style.textContent = `[${HIDDEN_ATTR}]{display:none!important}`;
+      style.textContent = `
+        [${HIDDEN_ATTR}] { display: none !important; }
+        #${STATUS_ID} {
+          position: fixed;
+          z-index: 2147483647;
+          left: 50%;
+          bottom: 16px;
+          transform: translateX(-50%);
+          max-width: calc(100vw - 32px);
+          padding: 10px 16px;
+          border: 1px solid rgba(255,255,255,.22);
+          border-radius: 8px;
+          background: #222;
+          color: #fff;
+          box-shadow: 0 2px 12px rgba(0,0,0,.28);
+          font: 13px/1.4 Arial, sans-serif;
+          cursor: pointer;
+          white-space: normal;
+        }
+        #${STATUS_ID}:disabled { cursor: default; opacity: .82; }
+      `;
       document.head.appendChild(style);
     }
 
@@ -179,7 +239,12 @@
       }
     });
 
-    observer = new MutationObserver(schedule);
+    observer = new MutationObserver(records => {
+      const relevant = records.some(record =>
+        !statusNode || !(record.target === statusNode || statusNode.contains(record.target))
+      );
+      if (relevant) schedule();
+    });
     observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener("input", event => {
       if (event.target instanceof HTMLInputElement) schedule();
