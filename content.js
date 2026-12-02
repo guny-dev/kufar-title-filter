@@ -6,7 +6,6 @@
   const STATUS_ID = "kufar-title-filter-status";
 
   let enabled = true;
-  let observer;
   let scheduled = false;
   let lastQuery = "";
   let showingAll = false;
@@ -16,14 +15,14 @@
     return (s || "")
       .toLocaleLowerCase("ru")
       .replace(/ё/g, "е")
-      .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
   }
 
   // Все слова запроса участвуют в фильтрации. Сравнение — только точное.
   function tokens(s) {
     const normalized = normalize(s);
-    return normalized ? normalized.split(/\\s+/u) : [];
+    return normalized ? normalized.split(/\s+/u) : [];
   }
 
   function getQuery() {
@@ -50,7 +49,7 @@
   function itemId(href) {
     try {
       const u = new URL(href, location.href);
-      const m = u.pathname.match(/\\/item\\/(\\d+)/i);
+      const m = u.pathname.match(/\/item\/(\d+)/i);
       return m ? m[1] : null;
     } catch (_) { return null; }
   }
@@ -93,7 +92,7 @@
   }
 
   function restoreAll() {
-    document.querySelectorAll(`[${HIDDEN_ATTR}]`).forEach(el => {
+    document.querySelectorAll(\`[\${HIDDEN_ATTR}]\`).forEach(el => {
       el.style.removeProperty("display");
       el.removeAttribute(HIDDEN_ATTR);
     });
@@ -136,7 +135,6 @@
       return;
     }
 
-    // Снимаем старые скрытия перед повторной проверкой (например, после AJAX).
     restoreAll();
 
     const links = [...document.querySelectorAll('a[href*="/item/"]')];
@@ -150,7 +148,7 @@
       seen.add(id);
 
       const card = findCard(link, id);
-      if (card === link) continue; // Не прячем отдельную ссылку, если карточку определить не удалось.
+      if (card === link) continue;
 
       const title = getTitle(card, id);
       if (!title) continue;
@@ -178,9 +176,9 @@
     } else if (!hasQuery) {
       status.textContent = "Фильтр Kufar: поисковый запрос не найден";
     } else if (showingAll) {
-      status.textContent = `Фильтр Kufar: показаны все объявления (${hiddenCount} отфильтровано) · нажмите, чтобы скрыть`;
+      status.textContent = \`Фильтр Kufar: показаны все объявления (\${hiddenCount} отфильтровано) · нажмите, чтобы скрыть\`;
     } else {
-      status.textContent = `Фильтр Kufar: скрыто ${hiddenCount} из ${cardCount} · нажмите, чтобы показать`;
+      status.textContent = \`Фильтр Kufar: скрыто \${hiddenCount} из \${cardCount} · нажмите, чтобы показать\`;
     }
 
     status.disabled = !enabled || !hasQuery || hiddenCount === 0;
@@ -203,9 +201,9 @@
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement("style");
       style.id = STYLE_ID;
-      style.textContent = `
-        [${HIDDEN_ATTR}] { display: none !important; }
-        #${STATUS_ID} {
+      style.textContent = \`
+        [\${HIDDEN_ATTR}] { display: none !important; }
+        #\${STATUS_ID} {
           position: fixed;
           z-index: 2147483647;
           left: 50%;
@@ -222,8 +220,8 @@
           cursor: pointer;
           white-space: normal;
         }
-        #${STATUS_ID}:disabled { cursor: default; opacity: .82; }
-      `;
+        #\${STATUS_ID}:disabled { cursor: default; opacity: .82; }
+      \`;
       document.head.appendChild(style);
     }
 
@@ -239,13 +237,14 @@
       }
     });
 
-    observer = new MutationObserver(records => {
+    const observer = new MutationObserver(records => {
       const relevant = records.some(record =>
         !statusNode || !(record.target === statusNode || statusNode.contains(record.target))
       );
       if (relevant) schedule();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+
     document.addEventListener("input", event => {
       if (event.target instanceof HTMLInputElement) schedule();
     }, true);
