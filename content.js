@@ -205,22 +205,30 @@
         [${HIDDEN_ATTR}] { display: none !important; }
         #${STATUS_ID} {
           position: fixed;
+          right: 18px;
+          bottom: 18px;
           z-index: 2147483647;
-          left: 50%;
-          bottom: 16px;
-          transform: translateX(-50%);
-          max-width: calc(100vw - 32px);
-          padding: 10px 16px;
-          border: 1px solid rgba(255,255,255,.22);
-          border-radius: 8px;
+          max-width: min(420px, calc(100vw - 36px));
+          border: 0;
           background: #222;
           color: #fff;
-          box-shadow: 0 2px 12px rgba(0,0,0,.28);
-          font: 13px/1.4 Arial, sans-serif;
+          padding: 10px 14px;
+          border-radius: 8px;
+          font: 12px/1.4 Arial, sans-serif;
+          text-align: left;
+          box-shadow: 0 2px 12px #0004;
+          opacity: .94;
           cursor: pointer;
           white-space: normal;
         }
-        #${STATUS_ID}:disabled { cursor: default; opacity: .82; }
+        #${STATUS_ID}:disabled {
+          cursor: default;
+          opacity: .82;
+        }
+        #${STATUS_ID}:focus-visible {
+          outline: 2px solid #3665f3;
+          outline-offset: 3px;
+        }
       `;
       document.head.appendChild(style);
     }
